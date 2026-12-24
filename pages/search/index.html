@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN" data-api-prefix="http://localhost:3000/api/v1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="music-api-core 汽水音乐搜索示例：一个接口搜索歌曲、歌单、歌手与专辑">
+  <title>搜索示例 · Music API Core</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23112621'/%3E%3Ccircle cx='14' cy='14' r='6' fill='none' stroke='%238adcc1' stroke-width='3'/%3E%3Cpath d='m19 19 5 5' stroke='%238adcc1' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../shared/site.css">
+  <link rel="stylesheet" href="./search.css">
+  <script src="./search.js" defer></script>
+</head>
+<body class="search-page">
+  <div class="page-aura aura-one" aria-hidden="true"></div>
+  <div class="page-aura aura-two" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="site-brand" href="../home.html" aria-label="Music API Core 文档首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-type"><strong>Music API Core</strong><small>DOCUMENTATION</small></span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="../home.html">文档首页</a>
+      <a href="../docs/">接口文档</a>
+      <a href="./index.html" class="is-active" aria-current="page">搜索示例</a>
+      <a href="../login.html">登录中心</a>
+    </nav>
+    <div class="header-tools">
+      <span class="service-state"><i></i> localhost:3000</span>
+      <a class="header-cta" href="../login.html">前往登录页 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="search-main">
+    <section class="search-hero" aria-labelledby="search-title">
+      <div class="search-hero-copy">
+        <p class="section-kicker"><span></span> SEARCH PLAYGROUND / QISHUI</p>
+        <h1 id="search-title">搜一个词，<br><em>看见统一结果。</em></h1>
+        <p>一个搜索接口，四种内容类型。切换歌曲、歌单、歌手与专辑，直接查看汽水音乐经统一映射后的响应。</p>
+      </div>
+      <aside class="endpoint-card" aria-label="示例接口信息">
+        <div class="endpoint-card-head"><span>LIVE EXAMPLE</span><span class="endpoint-live"><i></i> READY</span></div>
+        <div class="endpoint-route"><span class="method-badge method-get">GET</span><code>/api/v1/search</code></div>
+        <dl class="endpoint-facts">
+          <div><dt>数据源</dt><dd>汽水音乐</dd></div>
+          <div><dt>平台参数</dt><dd><code>platform=qishui</code></dd></div>
+          <div><dt>统一服务</dt><dd><code>SearchService.search</code></dd></div>
+          <div><dt>结果缓存</dt><dd>60 秒</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    <section class="search-console" aria-label="搜索条件">
+      <form class="search-form" id="search-form" role="search" novalidate>
+        <span class="search-form-icon" aria-hidden="true">⌕</span>
+        <label class="visually-hidden" for="search-input">搜索关键词</label>
+        <input id="search-input" name="keyword" type="search" placeholder="输入关键词，例如：周杰伦" autocomplete="off" spellcheck="false" maxlength="80">
+        <button class="button button-primary search-submit" id="search-submit" type="submit">搜索</button>
+      </form>
+
+      <div class="search-controls">
+        <div class="type-tabs" id="type-tabs" role="tablist" aria-label="搜索类型">
+          <button class="type-tab is-active" type="button" role="tab" aria-selected="true" data-type="song"><span>歌曲</span><small>track</small></button>
+          <button class="type-tab" type="button" role="tab" aria-selected="false" data-type="playlist"><span>歌单</span><small>playlist</small></button>
+          <button class="type-tab" type="button" role="tab" aria-selected="false" data-type="artist"><span>歌手</span><small>artist</small></button>
+          <button class="type-tab" type="button" role="tab" aria-selected="false" data-type="album"><span>专辑</span><small>album</small></button>
+        </div>
+        <div class="hot-searches" aria-label="热门搜索">
+          <span>试试</span>
+          <button type="button" data-keyword="周杰伦">周杰伦</button>
+          <button type="button" data-keyword="林俊杰">林俊杰</button>
+          <button type="button" data-keyword="邓紫棋">邓紫棋</button>
+          <button type="button" data-keyword="五月天">五月天</button>
+        </div>
+      </div>
+
+      <div class="request-preview" aria-label="当前请求地址">
+        <span class="request-mark">REQUEST</span>
+        <span class="method-badge method-get">GET</span>
+        <code id="request-preview">http://localhost:3000/api/v1/search?keyword=周杰伦&amp;type=song&amp;page=1&amp;pageSize=20&amp;platform=qishui</code>
+        <button class="copy-inline" id="copy-request" type="button">复制</button>
+      </div>
+    </section>
+
+    <section class="results-section" aria-labelledby="results-title">
+      <header class="results-head">
+        <div>
+          <p class="results-kicker">RESULTS / <span id="results-type-label">歌曲</span></p>
+          <h2 id="results-title">搜索结果</h2>
+        </div>
+        <p class="results-summary" id="results-summary" role="status" aria-live="polite">正在准备搜索…</p>
+      </header>
+
+      <div class="error-panel" id="error-panel" role="alert" hidden>
+        <span class="error-icon" aria-hidden="true">!</span>
+        <div><strong>搜索请求未完成</strong><p id="error-message"></p></div>
+        <button class="button button-secondary" id="retry-button" type="button">重试</button>
+      </div>
+
+      <div class="result-list" id="result-list" data-type="song" aria-live="polite" aria-busy="true"></div>
+
+      <div class="empty-state" id="empty-state" hidden>
+        <span aria-hidden="true">⌕</span>
+        <strong id="empty-title">没有找到相关内容</strong>
+        <p id="empty-description">换一个关键词，或尝试其他搜索类型。</p>
+        <button class="button button-secondary" id="empty-reset" type="button">搜索“周杰伦”</button>
+      </div>
+
+      <div class="load-more-wrap" id="load-more-wrap" hidden>
+        <button class="button button-secondary load-more-button" id="load-more" type="button"><span>加载更多</span><i aria-hidden="true">↓</i></button>
+        <p class="list-end-note" id="list-end-note"></p>
+      </div>
+    </section>
+
+    <section class="integration-notes" aria-labelledby="notes-title">
+      <div class="notes-heading">
+        <p class="section-kicker"><span></span> UNDER THE HOOD</p>
+        <h2 id="notes-title">页面只做三件事。</h2>
+      </div>
+      <div class="notes-grid">
+        <article class="note-card">
+          <span class="note-index">01 / REQUEST</span>
+          <h3>一个接口，四种类型</h3>
+          <p>切换标签只改变 <code>type</code>，后端统一由 <code>SearchService.search</code> 分派并缓存。</p>
+        </article>
+        <article class="note-card">
+          <span class="note-index">02 / MAPPING</span>
+          <h3>统一结果模型</h3>
+          <p>汽水上游实体在这里映射为 <code>Song</code>、<code>Playlist</code>、<code>Artist</code> 与 <code>Album</code>。</p>
+        </article>
+        <article class="note-card">
+          <span class="note-index">03 / CURSOR</span>
+          <h3>游标翻页</h3>
+          <p>“加载更多”回传上一页的 <code>nextCursor</code> 与 <code>searchId</code>，复用同一次搜索会话。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand"><span class="brand-mark brand-mark-small" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Music API Core</strong><small>统一音乐数据聚合 API</small></span></div>
+    <div class="footer-links"><a href="../home.html">文档首页</a><a href="../docs/">接口文档</a><a href="./index.html">搜索示例</a><a href="../login.html">登录中心</a></div>
+    <p class="footer-note">Node.js · Koa2 · qishui-sign</p>
+  </footer>
+</body>
+</html>

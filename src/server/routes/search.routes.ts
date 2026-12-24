@@ -3,11 +3,16 @@ import { z } from 'zod';
 import type { Services } from '../../services/index.js';
 import { validate, getValidatedQuery } from '../middleware/validate.js';
 
+const PLATFORM = z.enum(['qq', 'qishui', 'kugou', 'netease']);
+
 const searchQuerySchema = z.object({
   keyword: z.string().min(1),
   type: z.enum(['song', 'playlist', 'artist', 'album']).default('song'),
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(30),
+  platform: PLATFORM.optional(),
+  cursor: z.string().max(512).optional(),
+  searchId: z.string().trim().min(1).max(128).optional(),
 });
 
 /** /api/v1/search */
@@ -16,41 +21,21 @@ export function searchRoutes(services: Services): Router {
 
   router.get('/', validate(searchQuerySchema), async (ctx) => {
     const q = getValidatedQuery<z.infer<typeof searchQuerySchema>>(ctx);
-    const req = { keyword: q.keyword, page: q.page, pageSize: q.pageSize };
-    switch (q.type) {
-      case 'playlist':
-        ctx.body = await services.search.searchPlaylists(req);
-        break;
-      case 'artist':
-        ctx.body = await services.search.searchArtists(req);
-        break;
-      case 'album':
-        ctx.body = await services.search.searchAlbums(req);
-        break;
-      default:
-        ctx.body = await services.search.searchSongs(req);
-    }
+    ctx.body = await services.search.search(q);
   });
 
-  router.get('/songs', validate(searchQuerySchema), async (ctx) => {
-    const q = getValidatedQuery<z.infer<typeof searchQuerySchema>>(ctx);
-    ctx.body = await services.search.searchSongs({ keyword: q.keyword, page: q.page, pageSize: q.pageSize });
-  });
-
-  router.get('/playlists', validate(searchQuerySchema), async (ctx) => {
-    const q = getValidatedQuery<z.infer<typeof searchQuerySchema>>(ctx);
-    ctx.body = await services.search.searchPlaylists({ keyword: q.keyword, page: q.page, pageSize: q.pageSize });
-  });
-
-  router.get('/artists', validate(searchQuerySchema), async (ctx) => {
-    const q = getValidatedQuery<z.infer<typeof searchQuerySchema>>(ctx);
-    ctx.body = await services.search.searchArtists({ keyword: q.keyword, page: q.page, pageSize: q.pageSize });
-  });
-
-  router.get('/albums', validate(searchQuerySchema), async (ctx) => {
-    const q = getValidatedQuery<z.infer<typeof searchQuerySchema>>(ctx);
-    ctx.body = await services.search.searchAlbums({ keyword: q.keyword, page: q.page, pageSize: q.pageSize });
-  });
+  const typedRoutes = [
+    ['songs', 'song'],
+    ['playlists', 'playlist'],
+    ['artists', 'artist'],
+    ['albums', 'album'],
+  ] as const;
+  for (const [path, type] of typedRoutes) {
+    router.get(`/${path}`, validate(searchQuerySchema), async (ctx) => {
+      const q = getValidatedQuery<z.infer<typeof searchQuerySchema>>(ctx);
+      ctx.body = await services.search.search({ ...q, type });
+    });
+  }
 
   return router;
 }

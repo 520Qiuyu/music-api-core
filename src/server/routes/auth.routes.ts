@@ -51,8 +51,7 @@ export function authRoutes(services: Services): Router {
   /** 登出 */
   router.post('/logout', validate(platformQuery, 'body'), async (ctx) => {
     const body = getValidatedBody<z.infer<typeof platformQuery>>(ctx);
-    await services.auth.logout(body.platform);
-    ctx.body = null;
+    ctx.body = await services.auth.logout(body.platform);
   });
 
   /** 当前用户 */

@@ -10,6 +10,7 @@ import { auth } from './middleware/auth.js';
 import { cors } from './middleware/cors.js';
 import { ratelimit } from './middleware/ratelimit.js';
 import { apiRoutes } from './routes/index.js';
+import { staticPages } from './static-pages.js';
 
 export interface CreateAppOptions {
   services: Services;
@@ -24,10 +25,16 @@ export function createApp({ services, config }: CreateAppOptions): Koa {
   // cors
   app.use(cors());
   // koa-helmet 的导出形式随版本不同（default / named），做一次归一
-  const helmet = (helmetModule as unknown as { default?: () => Koa.Middleware }).default ?? (helmetModule as unknown as () => Koa.Middleware);
-  app.use(helmet());
+  const helmet = ((helmetModule as unknown as { default?: unknown }).default ?? helmetModule) as
+    (options?: unknown) => Koa.Middleware;
+  app.use(helmet({
+    // 搜索示例会直接展示上游 https 封面与头像；其它 CSP 指令保持 helmet 默认值。
+    contentSecurityPolicy: { directives: { imgSrc: ["'self'", 'data:', 'https:'] } },
+  }));
   app.use(compress());
   app.use(bodyParser());
+  // 文档首页、接口文档、登录页及其静态资源统一由 Koa 托管，不经过 API Key 鉴权。
+  app.use(staticPages());
 
   app.use(ratelimit({ ip: config.rateLimit.ip, key: config.rateLimit.key }));
   app.use(auth({ apiKeys: config.apiKeys, apiPrefix: config.apiPrefix }));

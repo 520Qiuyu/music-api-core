@@ -4,6 +4,7 @@ import type {
   Artist,
   ArtistDetail,
   Lyric,
+  LogoutResult,
   Page,
   Platform,
   PlatformAuthState,
@@ -45,13 +46,15 @@ export interface IProvider {
   qrcodeStart(): Promise<QrcodeSession>;
   /** 二维码登录：轮询状态 */
   qrcodePoll(unikey: string): Promise<QrcodePollResult>;
-  /** 登出 */
-  logout(): Promise<void>;
+  /** 登出（汽水音乐返回上游注销确认结果，骨架 Provider 抛出未实现） */
+  logout(): Promise<LogoutResult | void>;
   /** 当前用户（未登录返回 null） */
   profile(): Promise<UserProfile | null>;
   /** 导出/恢复会话 */
   exportSession(): Session | null;
   restoreSession(session: Session): void;
+  /** 释放 Provider 的长驻资源（例如登录用 jsdom 窗口） */
+  close(): Promise<void>;
 
   // ── 搜索 ──
   search(req: SearchRequest): Promise<Page<Song>>;
@@ -83,4 +86,6 @@ export interface IProvider {
 export interface ProviderDeps {
   http: import('../infra/http-types.js').HttpClient;
   cache: import('../infra/cache.js').CacheProvider;
+  /** 全局持久化 Store */
+  store: import('../infra/store.js').DataStore;
 }

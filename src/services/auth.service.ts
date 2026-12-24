@@ -1,5 +1,6 @@
 import type {
   AuthMethodDetail,
+  LogoutResult,
   Platform,
   PlatformAuthState,
   QrcodePollResult,
@@ -38,7 +39,6 @@ export class AuthService {
   }
 
   // ── 二维码登录（平台相关）──
-
   async qrcodeStart(platform?: string): Promise<QrcodeSession> {
     return resolveProvider(this.deps, platform).qrcodeStart();
   }
@@ -49,8 +49,8 @@ export class AuthService {
 
   // ── 会话管理 ──
 
-  async logout(platform?: string): Promise<void> {
-    await resolveProvider(this.deps, platform).logout();
+  async logout(platform?: string): Promise<LogoutResult | void> {
+    return resolveProvider(this.deps, platform).logout();
   }
 
   async profile(platform?: string): Promise<UserProfile | null> {

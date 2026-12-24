@@ -5,6 +5,10 @@ export interface Page<T> {
   page: number;
   pageSize: number;
   hasMore: boolean;
+  /** 游标分页的下一页游标（搜索等游标式接口返回） */
+  nextCursor?: string;
+  /** 本次搜索会话 ID；翻页时回传给 Provider 可复用同一搜索会话 */
+  searchId?: string;
 }
 
 /** 音质等级（由低到高） */

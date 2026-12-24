@@ -43,6 +43,7 @@ export interface SongDetail extends Song {
 }
 
 import type { QualityLevel } from './common.js';
+import type { Platform } from './auth.js';
 
 /** 音质 + 附加信息（大小/码率） */
 export interface QualityLevelExt {
@@ -77,4 +78,10 @@ export interface SearchRequest {
   type?: SearchType;
   page?: number;
   pageSize?: number;
+  /** 目标平台；省略时使用服务的默认平台 */
+  platform?: Platform;
+  /** 游标式接口的下一页游标；省略时按 page 从首页游标开始取 */
+  cursor?: string;
+  /** 上游搜索会话 ID；翻页时传回上一页返回的 searchId */
+  searchId?: string;
 }

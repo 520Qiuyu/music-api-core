@@ -5,3 +5,4 @@ export * from './playlist.js';
 export * from './artist.js';
 export * from './album.js';
 export * from './auth.js';
+export * from './search.js';

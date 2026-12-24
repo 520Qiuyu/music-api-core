@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="music-api-core 文档首页：页面导航、平台登录与全部 API 路由索引">
+  <title>Music API Core · 文档首页</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23112621'/%3E%3Cpath d='M10 17v-3M16 22V10M22 17v-3' stroke='%238adcc1' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./shared/site.css">
+  <link rel="stylesheet" href="./home/home.css">
+  <script src="./docs/data.js" defer></script>
+  <script src="./home/home.js" defer></script>
+</head>
+<body class="home-page">
+  <div class="page-aura aura-one" aria-hidden="true"></div>
+  <div class="page-aura aura-two" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="site-brand" href="./home.html" aria-label="Music API Core 文档首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-type"><strong>Music API Core</strong><small>DOCUMENTATION</small></span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="./home.html" class="is-active" aria-current="page">文档首页</a>
+      <a href="./docs/">接口文档</a>
+      <a href="./search/">搜索示例</a>
+      <a href="./login.html">登录中心</a>
+    </nav>
+    <div class="header-tools">
+      <span class="service-state"><i></i> localhost:3000</span>
+      <a class="header-cta" href="./docs/">开始接入 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="section-kicker"><span></span> MUSIC API CORE / V1</p>
+        <h1 id="hero-title">音乐 API 的<br><em>接入说明书。</em></h1>
+        <p class="hero-lede">从四个平台的统一登录，到搜索、歌曲、歌单、歌手与专辑。把散落的音乐接口，收进同一个清晰入口。</p>
+        <div class="hero-actions">
+          <a class="button button-primary button-large" href="./login.html">前往登录中心 <span aria-hidden="true">→</span></a>
+          <a class="button button-secondary button-large" href="./docs/">浏览全部接口</a>
+        </div>
+        <div class="api-origin">
+          <span class="origin-label">API ORIGIN</span>
+          <code id="api-origin-text">http://localhost:3000/api/v1</code>
+          <button class="copy-inline" id="copy-origin" type="button">复制</button>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="API 响应示例">
+        <div class="console-card">
+          <div class="console-head">
+            <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <code>music-api-core / quickstart</code>
+            <span class="console-state"><i></i> LIVE</span>
+          </div>
+          <div class="console-body">
+            <div class="console-command"><span>$</span><code>curl http://localhost:3000/health</code></div>
+            <pre class="console-json"><span class="json-punct">{</span>
+  <span class="json-key">"code"</span><span class="json-punct">:</span> <span class="json-number">0</span><span class="json-punct">,</span>
+  <span class="json-key">"message"</span><span class="json-punct">:</span> <span class="json-string">"ok"</span><span class="json-punct">,</span>
+  <span class="json-key">"data"</span><span class="json-punct">:</span> <span class="json-punct">{</span>
+    <span class="json-key">"status"</span><span class="json-punct">:</span> <span class="json-string">"ok"</span>
+  <span class="json-punct">}</span>
+<span class="json-punct">}</span></pre>
+            <div class="console-separator"><span>NEXT / QR LOGIN</span></div>
+            <div class="console-endpoint">
+              <span class="method-badge method-get">GET</span>
+              <code>/api/v1/auth/state?platform=qishui</code>
+            </div>
+            <div class="console-footline"><span><i></i> Node.js</span><span>Koa 2</span><span>qishui-sign</span></div>
+          </div>
+        </div>
+        <span class="float-tag float-tag-one">Node + jsdom</span>
+        <span class="float-tag float-tag-two">4 PLATFORMS</span>
+        <div class="hero-orbit" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="stat-strip" aria-label="项目概览">
+      <div class="stat-cell"><strong id="stat-api-routes">27</strong><span>API 路由</span><small>已注册到 Koa</small></div>
+      <div class="stat-cell"><strong id="stat-live-routes">15</strong><span>已接入接口</span><small>健康检查、平台与汽水认证搜索</small></div>
+      <div class="stat-cell"><strong>04</strong><span>音乐平台</span><small>QQ · 汽水 · 酷狗 · 网易云</small></div>
+      <div class="stat-cell"><strong id="stat-doc-entries">31</strong><span>文档条目</span><small>每个路由都有对应说明页</small></div>
+    </section>
+
+    <section class="home-section quick-section" aria-labelledby="quick-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker"><span></span> START HERE</p>
+          <h2 id="quick-title">先从这里开始。</h2>
+        </div>
+        <p class="section-side-note">四个入口，覆盖扫码登录、搜索示例、查文档与确认服务状态。</p>
+      </div>
+      <div class="quick-grid">
+        <a class="quick-card quick-card-primary" href="./login.html">
+          <span class="quick-number">01 / PAGE</span>
+          <span class="quick-icon" aria-hidden="true">⌁</span>
+          <h3>登录中心</h3>
+          <p>打开四平台切换的登录页，使用汽水音乐 App 扫码并确认登录态。</p>
+          <span class="quick-link">进入 login.html <i aria-hidden="true">→</i></span>
+        </a>
+        <a class="quick-card" href="./search/">
+          <span class="quick-number">02 / PLAYGROUND</span>
+          <span class="quick-icon quick-icon-purple" aria-hidden="true">⌕</span>
+          <h3>搜索示例</h3>
+          <p>一个接口切换歌曲、歌单、歌手与专辑，在线查看真实汽水搜索结果与游标翻页。</p>
+          <span class="quick-link">进入 search/index.html <i aria-hidden="true">→</i></span>
+        </a>
+        <a class="quick-card" href="./docs/">
+          <span class="quick-number">03 / REFERENCE</span>
+          <span class="quick-icon quick-icon-amber" aria-hidden="true">⌘</span>
+          <h3>接口文档</h3>
+          <p>按模块浏览每个路由的方法、路径、参数说明、调用示例与状态。</p>
+          <span class="quick-link">打开 docs/index.html <i aria-hidden="true">→</i></span>
+        </a>
+        <a class="quick-card" href="http://localhost:3000/health" target="_blank" rel="noopener">
+          <span class="quick-number">04 / HEALTH</span>
+          <span class="quick-icon quick-icon-blue" aria-hidden="true">◎</span>
+          <h3>健康检查</h3>
+          <p>直接调用 /health，确认本地 Koa 服务正在监听并正常响应。</p>
+          <span class="quick-link">打开 /health <i aria-hidden="true">↗</i></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="home-section routes-section" id="routes" aria-labelledby="routes-title">
+      <div class="section-heading routes-heading">
+        <div>
+          <p class="section-kicker"><span></span> ROUTE EXPLORER</p>
+          <h2 id="routes-title">所有路由，一处找到。</h2>
+        </div>
+        <p class="section-side-note">点击任意路由卡片，进入对应的接口文档页。</p>
+      </div>
+
+      <div class="routes-toolbar">
+        <div class="filter-chips" id="group-filter" role="group" aria-label="按模块筛选路由">
+          <button class="filter-chip is-active" type="button" data-group="all" aria-pressed="true">全部 <span data-count="all"></span></button>
+          <button class="filter-chip" type="button" data-group="pages" aria-pressed="false">页面 <span data-count="pages"></span></button>
+          <button class="filter-chip" type="button" data-group="system" aria-pressed="false">系统 <span data-count="system"></span></button>
+          <button class="filter-chip" type="button" data-group="auth" aria-pressed="false">认证 <span data-count="auth"></span></button>
+          <button class="filter-chip" type="button" data-group="search" aria-pressed="false">搜索 <span data-count="search"></span></button>
+          <button class="filter-chip" type="button" data-group="songs" aria-pressed="false">歌曲 <span data-count="songs"></span></button>
+          <button class="filter-chip" type="button" data-group="playlists" aria-pressed="false">歌单 <span data-count="playlists"></span></button>
+          <button class="filter-chip" type="button" data-group="artists" aria-pressed="false">歌手 <span data-count="artists"></span></button>
+          <button class="filter-chip" type="button" data-group="albums" aria-pressed="false">专辑 <span data-count="albums"></span></button>
+        </div>
+        <label class="route-search" for="route-search-input">
+          <span aria-hidden="true">⌕</span>
+          <input id="route-search-input" type="search" placeholder="搜索路径、名称或说明…" autocomplete="off" spellcheck="false">
+          <kbd>/</kbd>
+        </label>
+      </div>
+      <div class="route-result-line">
+        <span id="route-result-count">正在载入路由索引…</span>
+        <span class="route-legend"><i class="legend-live"></i> 已接入 <i class="legend-page"></i> 页面 <i class="legend-skeleton"></i> 骨架</span>
+      </div>
+      <div class="route-grid" id="route-list" aria-live="polite"></div>
+      <div class="route-empty" id="route-empty" hidden>
+        <span aria-hidden="true">∅</span>
+        <strong>没有匹配的路由</strong>
+        <p>换一个关键词，或切换到“全部”模块。</p>
+        <button class="button button-secondary" id="reset-route-filter" type="button">清除筛选</button>
+      </div>
+    </section>
+
+    <section class="home-section flow-section" aria-labelledby="flow-title">
+      <div class="flow-copy">
+        <p class="section-kicker"><span></span> HOW IT WORKS</p>
+        <h2 id="flow-title">一次扫码，三步完成接入。</h2>
+        <ol class="flow-steps">
+          <li><span>01</span><div><strong>打开登录中心</strong><p>选择汽水音乐，服务端在 Node 进程内生成请求参数并返回二维码。</p></div></li>
+          <li><span>02</span><div><strong>手机扫码并确认</strong><p>页面自动轮询扫码状态，展示等待、已扫码、确认与过期反馈。</p></div></li>
+          <li><span>03</span><div><strong>校验业务登录态</strong><p>确认后由原生签名接口验证，成功后即可继续调用音乐服务。</p></div></li>
+        </ol>
+      </div>
+      <div class="response-card">
+        <div class="response-head"><span>统一响应结构</span><code>ENVELOPE</code></div>
+        <pre><span class="json-punct">{</span>
+  <span class="json-key">"code"</span><span class="json-punct">:</span> <span class="json-number">0</span><span class="json-punct">,</span>
+  <span class="json-key">"message"</span><span class="json-punct">:</span> <span class="json-string">"ok"</span><span class="json-punct">,</span>
+  <span class="json-key">"data"</span><span class="json-punct">:</span> <span class="json-punct">{</span> <span class="json-comment">// 业务结果</span>
+    <span class="json-key">"..."</span><span class="json-punct">:</span> <span class="json-string">"..."</span>
+  <span class="json-punct">}</span>
+<span class="json-punct">}</span></pre>
+        <div class="response-note"><span>✓</span> HTTP 与业务码分层：成功由 <code>code: 0</code> 标识，错误使用统一错误码。</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand"><span class="brand-mark brand-mark-small" aria-hidden="true"><i></i><i></i><i></i></span><span><strong>Music API Core</strong><small>统一音乐数据聚合 API</small></span></div>
+    <div class="footer-links"><a href="./home.html">文档首页</a><a href="./docs/">接口文档</a><a href="./search/">搜索示例</a><a href="./login.html">登录中心</a><a href="http://localhost:3000/health" target="_blank" rel="noopener">健康检查</a></div>
+    <p class="footer-note">Node.js · Koa2 · localhost:3000</p>
+  </footer>
+</body>
+</html>

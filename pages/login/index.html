@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN" data-api-prefix="http://localhost:3000/api/v1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="music-api-core 音乐平台登录中心">
+  <title>音乐登录中心 · music-api-core</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23112621'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%237bd5b4' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%237bd5b4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./index.js" defer></script>
+</head>
+<body data-platform="qishui">
+  <main class="login-shell">
+    <section class="brand-pane" aria-label="music-api-core">
+      <div class="brand-pane-glow" aria-hidden="true"></div>
+      <div class="brand-pane-grid" aria-hidden="true"></div>
+
+      <div class="brand">
+        <span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-words"><strong>Music API</strong><small>统一音乐接入层</small></span>
+      </div>
+
+      <div class="brand-copy">
+        <p class="eyebrow"><span></span> ONE LOGIN · EVERY SOUND</p>
+        <h1>让每一次播放，<br><em>从登录开始。</em></h1>
+        <p class="lede">一个入口管理多个音乐平台账号。扫描二维码，在手机上确认，剩下的交给服务端。</p>
+      </div>
+
+      <div class="sound-visual" aria-hidden="true">
+        <div class="sound-disc"><span class="disc-label">MUSIC<br>API</span></div>
+        <div class="sound-bars">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <span class="sound-chip chip-one">AUTH</span>
+        <span class="sound-chip chip-two">04 PLATFORMS</span>
+        <span class="sound-chip chip-three">NODE / KOA</span>
+      </div>
+
+      <ul class="highlights" aria-label="登录中心特性">
+        <li><span class="highlight-num">01</span><span><strong>统一登录</strong><small>四个平台，一个界面</small></span></li>
+        <li><span class="highlight-num">02</span><span><strong>服务端鉴权</strong><small>凭据与二维码参数留在服务端</small></span></li>
+        <li><span class="highlight-num">03</span><span><strong>按需扩展</strong><small>平台能力独立接入，互不干扰</small></span></li>
+      </ul>
+    </section>
+
+    <section class="auth-pane" aria-labelledby="page-title">
+      <header class="auth-head">
+        <div>
+          <p class="auth-kicker">ACCOUNT CONNECTION</p>
+          <h2 id="page-title">选择平台，开始连接</h2>
+        </div>
+        <span class="service-badge"><i></i> MUSIC API CORE</span>
+      </header>
+
+      <nav class="platform-tabs" role="tablist" aria-label="音乐平台">
+        <button class="platform-tab" id="tab-qishui" type="button" role="tab" aria-selected="true" aria-controls="platform-card" tabindex="0" data-platform="qishui">
+          <span class="platform-mark">汽</span>
+          <span class="platform-copy"><strong>汽水音乐</strong><small>扫码登录</small></span>
+          <span class="tab-index">01</span>
+        </button>
+        <button class="platform-tab" id="tab-netease" type="button" role="tab" aria-selected="false" aria-controls="platform-card" tabindex="-1" data-platform="netease">
+          <span class="platform-mark">网</span>
+          <span class="platform-copy"><strong>网易云音乐</strong><small>规划中</small></span>
+          <span class="tab-index">02</span>
+        </button>
+        <button class="platform-tab" id="tab-qq" type="button" role="tab" aria-selected="false" aria-controls="platform-card" tabindex="-1" data-platform="qq">
+          <span class="platform-mark">Q</span>
+          <span class="platform-copy"><strong>QQ 音乐</strong><small>规划中</small></span>
+          <span class="tab-index">03</span>
+        </button>
+        <button class="platform-tab" id="tab-kugou" type="button" role="tab" aria-selected="false" aria-controls="platform-card" tabindex="-1" data-platform="kugou">
+          <span class="platform-mark">酷</span>
+          <span class="platform-copy"><strong>酷狗音乐</strong><small>规划中</small></span>
+          <span class="tab-index">04</span>
+        </button>
+      </nav>
+
+      <section class="login-card" id="platform-card" role="tabpanel" aria-labelledby="tab-qishui" data-platform="qishui">
+        <div class="platform-panel" id="qishui-panel">
+          <header class="card-heading">
+            <div class="platform-id">
+              <span class="platform-icon" aria-hidden="true">汽</span>
+              <div><h3>汽水音乐</h3><p>使用汽水音乐 App 或抖音扫码</p></div>
+            </div>
+            <span class="status-badge" id="account-badge" data-state="idle"><i></i><span id="account-badge-text">未连接</span></span>
+          </header>
+
+          <div class="qr-layout">
+            <div class="qr-stage" id="qr-stage" data-state="loading" role="status" aria-live="polite">
+              <div class="qr-frame">
+                <img id="qr-image" alt="汽水音乐扫码登录二维码" width="260" height="260" hidden>
+                <div class="qr-placeholder" id="qr-placeholder">
+                  <span class="placeholder-icon" id="placeholder-icon" aria-hidden="true"></span>
+                  <strong id="placeholder-title">正在生成二维码</strong>
+                  <small id="placeholder-subtitle">正在请求新的登录凭证</small>
+                </div>
+                <div class="scan-overlay" id="scan-overlay" hidden><span>已扫码</span><small>请在手机上确认登录</small></div>
+                <i class="qr-corner corner-tl"></i><i class="qr-corner corner-tr"></i>
+                <i class="qr-corner corner-bl"></i><i class="qr-corner corner-br"></i>
+              </div>
+              <p class="qr-timer" id="qr-timer" hidden><i></i> 二维码有效期 <strong id="qr-countdown">--:--</strong></p>
+            </div>
+
+            <div class="login-guide">
+              <div class="guide-kicker"><i></i><span id="status-kicker">STEP 01 / PREPARE</span></div>
+              <h3 id="status-title">正在准备扫码登录</h3>
+              <p class="status-detail" id="status-detail">服务端正在向汽水音乐申请二维码，请稍候片刻。</p>
+
+              <ol class="steps" id="login-steps" aria-label="登录步骤">
+                <li id="step-1" data-active="false">
+                  <span class="step-num">1</span>
+                  <span class="step-copy"><strong>打开汽水音乐 App</strong><small>使用右上角扫一扫对准二维码</small></span>
+                </li>
+                <li id="step-2" data-active="false">
+                  <span class="step-num">2</span>
+                  <span class="step-copy"><strong>在手机上确认登录</strong><small>扫码后按 App 内提示完成确认</small></span>
+                </li>
+                <li id="step-3" data-active="false">
+                  <span class="step-num">3</span>
+                  <span class="step-copy"><strong>自动验证登录态</strong><small>服务端会核对业务会话并保存账号</small></span>
+                </li>
+              </ol>
+
+              <p class="error-message" id="error-message" role="alert" hidden></p>
+            </div>
+          </div>
+
+          <footer class="card-footer">
+            <div class="account-row" id="account-row" data-state="idle">
+              <span class="account-avatar" id="account-avatar" aria-hidden="true">♫</span>
+              <span class="account-copy"><small>当前账号</small><strong id="account-name">尚未登录</strong></span>
+            </div>
+            <div class="card-actions">
+              <button class="button button-ghost" id="logout-button" type="button" hidden>退出登录</button>
+              <button class="button button-primary" id="refresh-button" type="button" disabled><span class="refresh-glyph" aria-hidden="true">↻</span><span id="refresh-label">刷新二维码</span></button>
+            </div>
+          </footer>
+        </div>
+
+        <div class="platform-panel coming-panel" id="coming-panel" hidden>
+          <header class="card-heading">
+            <div class="platform-id">
+              <span class="platform-icon" id="coming-icon" aria-hidden="true">♪</span>
+              <div><h3 id="coming-name">其他平台</h3><p id="coming-tagline">更多音乐平台正在接入</p></div>
+            </div>
+            <span class="status-badge" data-state="planned"><i></i><span>规划中</span></span>
+          </header>
+
+          <div class="coming-body">
+            <div class="coming-art" aria-hidden="true">
+              <i class="coming-ring ring-one"></i><i class="coming-ring ring-two"></i><i class="coming-ring ring-three"></i>
+              <span id="coming-art-mark">♪</span>
+            </div>
+            <div class="coming-copy">
+              <p class="coming-kicker">COMING NEXT</p>
+              <h3 id="coming-title">这个平台正在路上。</h3>
+              <p id="coming-description">登录入口已经预留，后续会在这里接入二维码登录与账号状态。</p>
+              <ul class="feature-list">
+                <li id="coming-feature-1">二维码登录</li>
+                <li id="coming-feature-2">登录态检测</li>
+                <li id="coming-feature-3">退出登录</li>
+              </ul>
+              <p class="coming-note">当前可以直接使用汽水音乐扫码登录。其他平台接入后会沿用同一套登录接口与页面交互。</p>
+            </div>
+          </div>
+
+          <footer class="card-footer coming-footer">
+            <span class="coming-status"><i></i> 页面入口已就绪，平台实现将陆续开放</span>
+            <button class="button button-primary" id="back-to-qishui" type="button">前往汽水音乐</button>
+          </footer>
+        </div>
+      </section>
+
+      <footer class="page-foot">
+        <span>登录凭据仅由 music-api-core 服务端持有</span>
+        <span>Node.js · Koa · qishui-sign</span>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,5 +1,6 @@
 import type {
   AuthMethodDetail,
+  LogoutResult,
   Platform,
   PlatformAuthState,
   QrcodePollResult,
@@ -42,10 +43,12 @@ export interface MusicClient {
   loginByCookie(cookie: string, opts?: { platform?: Platform }): Promise<UserProfile>;
   qrcodeStart(platform?: Platform): Promise<QrcodeSession>;
   qrcodePoll(unikey: string, platform?: Platform): Promise<QrcodePollResult>;
-  logout(platform?: Platform): Promise<void>;
+  logout(platform?: Platform): Promise<LogoutResult | void>;
   profile(platform?: Platform): Promise<UserProfile | null>;
   exportSession(platform?: Platform): Session | null;
   restoreSession(session: Session, platform?: Platform): void;
+  /** 关闭客户端并释放登录工作器等资源 */
+  close(): Promise<void>;
 
   // 搜索
   search(req: SearchRequest): Promise<Page<Song>>;
@@ -89,12 +92,13 @@ export function createMusicClient(options: CreateServicesOptions = {}): MusicCli
     profile: (platform) => services.auth.profile(platform),
     exportSession: (platform) => services.auth.exportSession(platform),
     restoreSession: (session, platform) => services.auth.restoreSession(session, platform),
+    close: () => services.close(),
 
     // 搜索
-    search: (req) => services.search.searchSongs(req),
-    searchPlaylists: (req) => services.search.searchPlaylists(req),
-    searchArtists: (req) => services.search.searchArtists(req),
-    searchAlbums: (req) => services.search.searchAlbums(req),
+    search: (req) => services.search.search({ ...req, type: 'song' }) as Promise<Page<Song>>,
+    searchPlaylists: (req) => services.search.search({ ...req, type: 'playlist' }) as Promise<Page<Playlist>>,
+    searchArtists: (req) => services.search.search({ ...req, type: 'artist' }) as Promise<Page<Artist>>,
+    searchAlbums: (req) => services.search.search({ ...req, type: 'album' }) as Promise<Page<Album>>,
 
     // 歌曲
     getSong: (id) => services.song.getSong(id),

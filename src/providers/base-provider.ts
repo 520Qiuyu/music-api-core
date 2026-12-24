@@ -6,6 +6,7 @@ import type {
   ArtistDetail,
   AuthMethodDetail,
   Lyric,
+  LogoutResult,
   Page,
   Platform,
   PlatformAuthState,
@@ -60,7 +61,7 @@ export abstract class BaseProvider implements IProvider {
   async qrcodePoll(_unikey: string): Promise<QrcodePollResult> {
     throw notImplemented(`${this.name}.qrcodePoll`);
   }
-  async logout(): Promise<void> {
+  async logout(): Promise<LogoutResult | void> {
     throw notImplemented(`${this.name}.logout`);
   }
   async profile(): Promise<UserProfile | null> {
@@ -71,6 +72,9 @@ export abstract class BaseProvider implements IProvider {
   }
   restoreSession(_session: Session): void {
     // 默认无操作；各平台按需覆盖
+  }
+  async close(): Promise<void> {
+    // 默认无长驻资源；使用后台工作器的 Provider 可覆盖
   }
 
   // ── 搜索 ──
@@ -133,5 +137,8 @@ export abstract class BaseProvider implements IProvider {
   }
   protected get cache() {
     return this.deps.cache;
+  }
+  protected get store() {
+    return this.deps.store;
   }
 }

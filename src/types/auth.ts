@@ -65,6 +65,18 @@ export interface Session {
   cookie?: string;
   token?: string;
   expiresAt?: number;
+  /** 会话对应资料（本实现用于同进程导出/恢复登录态） */
+  profile?: UserProfile;
+}
+
+/** 登出结果：上游注销是否确认与本地清理分开报告 */
+export interface LogoutResult {
+  /** 是否持有 Cookie 并向上游发出注销请求 */
+  attempted: boolean;
+  /** 上游 HTTP 与业务响应是否确认注销成功 */
+  succeeded: boolean;
+  /** 上游请求未确认时的归一错误码；本地登录态仍会清除 */
+  code?: string;
 }
 
 /** 平台鉴权状态 */

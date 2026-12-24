@@ -1,6 +1,7 @@
 import { createHttpClient } from '../infra/http.js';
 import { createMemoryCache, type CacheProvider } from '../infra/cache.js';
 import { createLogger, type Logger } from '../infra/logger.js';
+import { GlobalStore, type DataStore } from '../infra/store.js';
 import { createProvider, PLATFORMS } from '../providers/registry.js';
 import type { IProvider } from '../providers/base.js';
 import type { Platform } from '../types/index.js';
@@ -28,6 +29,12 @@ export interface CreateServicesOptions {
   cache?: CacheProvider;
   logger?: Logger;
   http?: ReturnType<typeof createHttpClient>;
+  /** 直接注入自定义 Store（测试或宿主集成） */
+  store?: DataStore;
+  /** 全局 Store 持久化文件；省略且未注入 store 时使用纯内存 Store */
+  storeFile?: string;
+  /** 定时写回间隔（毫秒） */
+  storeFlushIntervalMs?: number;
 }
 
 /** 组装服务层（HTTP 层与 SDK 共用同一入口） */
@@ -35,16 +42,21 @@ export function createServices(options: CreateServicesOptions = {}): Services {
   const cache = options.cache ?? createMemoryCache({ ttl: 300, max: 1000 });
   const logger = options.logger ?? createLogger('info');
   const http = options.http ?? createHttpClient();
+  const store = options.store ?? new GlobalStore({
+    file: options.storeFile,
+    flushIntervalMs: options.storeFlushIntervalMs,
+    logger,
+  });
 
   const platformList = (options.platforms ?? PLATFORMS) as Platform[];
   const providers = new Map<Platform, IProvider>();
   for (const p of platformList) {
-    providers.set(p, createProvider(p, { http, cache }));
+    providers.set(p, createProvider(p, { http, cache, store }));
   }
 
   const defaultPlatform = (options.provider ?? platformList[0] ?? 'netease') as Platform;
 
-  const deps: ServiceDeps = { providers, defaultPlatform, cache, logger };
+  const deps: ServiceDeps = { providers, defaultPlatform, cache, store, logger };
 
   return {
     auth: new AuthService(deps),
@@ -53,5 +65,13 @@ export function createServices(options: CreateServicesOptions = {}): Services {
     playlist: new PlaylistService(deps),
     artist: new ArtistService(deps),
     album: new AlbumService(deps),
+    store,
+    close: async () => {
+      try {
+        await Promise.all([...providers.values()].map((provider) => provider.close()));
+      } finally {
+        await store.close();
+      }
+    },
   };
 }

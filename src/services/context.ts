@@ -1,6 +1,7 @@
 import type { IProvider } from '../providers/base.js';
 import type { CacheProvider } from '../infra/cache.js';
 import type { Logger } from '../infra/logger.js';
+import type { DataStore } from '../infra/store.js';
 import type { Platform } from '../types/index.js';
 
 /** 服务层公共依赖 */
@@ -10,6 +11,7 @@ export interface ServiceDeps {
   /** 当前默认平台 */
   defaultPlatform: Platform;
   cache: CacheProvider;
+  store: DataStore;
   logger: Logger;
 }
 
@@ -31,4 +33,8 @@ export interface Services {
   playlist: import('./playlist.service.js').PlaylistService;
   artist: import('./artist.service.js').ArtistService;
   album: import('./album.service.js').AlbumService;
+  /** 全局数据 Store（内存 + 可选磁盘持久化） */
+  store: DataStore;
+  /** 关闭所有 Provider 并释放资源 */
+  close(): Promise<void>;
 }
