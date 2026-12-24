@@ -1,0 +1,74 @@
+{
+  "name": "music-api-core",
+  "version": "0.1.0",
+  "description": "音乐数据聚合 API 核心：同一份实现，既可作为 npm 库调用，也可通过 Koa2 HTTP 服务部署",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server/entry.d.ts",
+      "import": "./dist/server/entry.js"
+    }
+  },
+  "bin": {
+    "music-api-server": "./dist/server.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint src test"
+  },
+  "keywords": [
+    "music",
+    "api",
+    "netease",
+    "qq-music",
+    "koa",
+    "song",
+    "playlist",
+    "lyric"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@koa/router": "^15.7.2",
+    "dotenv": "^18.0.10",
+    "koa": "^2.15.3",
+    "koa-bodyparser": "^4.4.1",
+    "koa-compress": "^5.1.1",
+    "koa-helmet": "^8.0.1",
+    "lru-cache": "^11.0.2",
+    "pino": "^9.5.0",
+    "tough-cookie": "^5.0.0",
+    "undici": "^6.21.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/koa": "^2.15.0",
+    "@types/koa-bodyparser": "^4.3.12",
+    "@types/koa-compress": "^4.0.6",
+    "@types/koa__router": "^12.0.4",
+    "@types/node": "^22.10.2",
+    "@types/supertest": "^6.0.2",
+    "pino-pretty": "^13.0.0",
+    "supertest": "^7.0.0",
+    "tsup": "^8.3.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
