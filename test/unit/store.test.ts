@@ -34,6 +34,11 @@ describe('GlobalStore', () => {
     expect(store.get('missing')).toBeUndefined();
     store.set('a', { value: 1 });
     store.set('b', [1, 2, 3]);
+    store.setList('auth.qishui.sessions', [{ accountId: 'a', cookie: 'sessionid=a' }, { accountId: 'b', cookie: 'sessionid=b' }]);
+    const list = store.getList<{ accountId: string }>('auth.qishui.sessions');
+    expect(list.map((item) => item.accountId)).toEqual(['a', 'b']);
+    list.pop();
+    expect(store.getList('auth.qishui.sessions')).toHaveLength(2);
     expect(store.has('a')).toBe(true);
     expect(store.get<{ value: number }>('a')).toEqual({ value: 1 });
     expect(store.delete('a')).toBe(true);

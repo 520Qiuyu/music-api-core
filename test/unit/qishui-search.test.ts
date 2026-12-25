@@ -139,10 +139,11 @@ describe('QishuiBusinessClient.search', () => {
         name: '专辑一',
         coverUrl: 'https://img.example/cover-uri~tpl-crop-center:400:400.jpg',
       },
-      duration: 123000,
-      coverUrl: 'https://img.example/cover-uri~tpl-crop-center:400:400.jpg',
-      source: 'qishui',
-    });
+  duration: 123000,
+  coverUrl: 'https://img.example/cover-uri~tpl-crop-center:400:400.jpg',
+  source: 'qishui',
+  type: 'song',
+});
     expect(songs.items[0]?.raw).toBeUndefined();
     expect(songs.searchId).toMatch(/^[0-9a-f-]{36}$/);
 

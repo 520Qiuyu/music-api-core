@@ -10,6 +10,10 @@ const STORE_VERSION = 1;
 export interface DataStore {
   get<T = unknown>(key: string): T | undefined;
   has(key: string): boolean;
+  /** 读取数组集合；键不存在或不是数组时返回空数组 */
+  getList<T = unknown>(key: string): T[];
+  /** 写入数组集合（浅拷贝后保存） */
+  setList<T = unknown>(key: string, items: T[]): void;
   set<T = unknown>(key: string, value: T): void;
   delete(key: string): boolean;
   clear(): void;
@@ -108,6 +112,15 @@ export class GlobalStore implements DataStore {
 
   has(key: string): boolean {
     return this.data.has(key);
+  }
+
+  getList<T = unknown>(key: string): T[] {
+    const value = this.data.get(key);
+    return Array.isArray(value) ? value.slice() as T[] : [];
+  }
+
+  setList<T = unknown>(key: string, items: T[]): void {
+    this.set(key, items.slice());
   }
 
   set<T = unknown>(key: string, value: T): void {

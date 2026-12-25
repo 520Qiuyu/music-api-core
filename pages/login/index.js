@@ -3,6 +3,7 @@
 const DEFAULT_API_PREFIX = "/api/v1";
 const API_PREFIX = DEFAULT_API_PREFIX.replace(/\/+$/, "");
 const POLL_MS = 1500;
+const LOCAL_SESSION_KEY = "music-api-core:qishui:sessions";
 
 const PLATFORMS = {
   qishui: {
@@ -197,6 +198,7 @@ function resetQr(status) {
 
 function normalizeProfile(value) {
   const source = value && typeof value === "object" ? value : {};
+  const id = typeof source.id === "string" && source.id.trim() ? source.id.trim() : "qishui-user";
   const nickname =
     typeof source.nickname === "string" && source.nickname.trim()
       ? source.nickname.trim().slice(0, 120)
@@ -205,7 +207,65 @@ function normalizeProfile(value) {
     typeof source.avatarUrl === "string" && /^https?:\/\//i.test(source.avatarUrl)
       ? source.avatarUrl
       : undefined;
-  return { nickname, avatarUrl };
+  return { id, nickname, avatarUrl };
+}
+
+function readLocalSessions() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY) || "null");
+    if (parsed && parsed.version === 1 && Array.isArray(parsed.accounts)) {
+      return { version: 1, activeId: parsed.activeId || null, accounts: parsed.accounts };
+    }
+  } catch {
+    // 损坏或不可用的本地副本按空集合处理
+  }
+  return { version: 1, activeId: null, accounts: [] };
+}
+
+function persistFrontendSession(profile, session) {
+  if (!profile || !profile.id || !session || typeof session.cookie !== "string" || !session.cookie) return false;
+  try {
+    const snapshot = readLocalSessions();
+    const account = {
+      platform: "qishui",
+      accountId: profile.id,
+      cookie: session.cookie,
+      expiresAt: Number.isFinite(Number(session.expiresAt)) ? Number(session.expiresAt) : null,
+      profile: {
+        id: profile.id,
+        nickname: profile.nickname,
+        ...(profile.avatarUrl ? { avatarUrl: profile.avatarUrl } : {}),
+        platform: "qishui",
+      },
+      savedAt: Date.now(),
+    };
+    const accounts = [
+      account,
+      ...snapshot.accounts.filter((item) => item && item.platform === "qishui" && item.accountId !== profile.id),
+    ];
+    localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify({ version: 1, activeId: profile.id, accounts }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function removeFrontendSession(accountId) {
+  if (!accountId) return;
+  try {
+    const snapshot = readLocalSessions();
+    const accounts = snapshot.accounts.filter((item) => item && item.accountId !== accountId);
+    localStorage.setItem(
+      LOCAL_SESSION_KEY,
+      JSON.stringify({
+        version: 1,
+        activeId: snapshot.activeId === accountId ? null : snapshot.activeId,
+        accounts,
+      }),
+    );
+  } catch {
+    // localStorage 不可用时忽略浏览器副本清理
+  }
 }
 
 function isQrImage(value) {
@@ -342,9 +402,10 @@ function schedulePoll(gen, delay) {
   }, delay);
 }
 
-function applyAuthenticated(profile) {
+function applyAuthenticated(profile, session) {
   clearTimers();
   logoutNotice = "";
+  persistFrontendSession(profile, session);
   qr.status = "success";
   qr.profile = profile;
   qr.qrcode = null;
@@ -390,7 +451,10 @@ async function pollQr(gen) {
     }
     if (result.status === "confirmed") {
       if (!result.profile) throw new Error("登录已确认，但账号资料未返回，请刷新二维码再试。");
-      applyAuthenticated(normalizeProfile(result.profile));
+      const responseSession = result.session
+        ? { ...result.session, cookie: result.cookie || result.session.cookie }
+        : result.cookie ? { cookie: result.cookie } : null;
+      applyAuthenticated(normalizeProfile(result.profile), responseSession);
       return;
     }
     if (result.status === "expired") {
@@ -462,7 +526,7 @@ async function initQishui() {
     if (!isCurrent(gen)) return;
     if (auth && auth.loggedIn && auth.profile) {
       busy = false;
-      applyAuthenticated(normalizeProfile(auth.profile));
+      applyAuthenticated(normalizeProfile(auth.profile), auth.session || null);
       return;
     }
     busy = false;
@@ -490,6 +554,7 @@ async function logoutQishui() {
       signal,
     });
     if (!isCurrent(gen)) return;
+    if (previousProfile && previousProfile.id) removeFrontendSession(previousProfile.id);
     busy = false;
     resetQr("idle");
     paint();

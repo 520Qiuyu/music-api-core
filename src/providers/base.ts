@@ -18,6 +18,7 @@ import type {
   Session,
   Song,
   SongDetail,
+  SongMediaType,
   SongUrl,
   UserProfile,
 } from '../types/index.js';
@@ -63,23 +64,22 @@ export interface IProvider {
   searchAlbums(req: SearchRequest): Promise<Page<Album>>;
 
   // ── 歌曲 ──
-  getSong(id: string): Promise<SongDetail>;
+  getSong(id: string, type?: SongMediaType): Promise<SongDetail>;
   getSongQualities(id: string): Promise<QualityLevel[]>;
-  getSongUrl(id: string, quality: QualityLevel): Promise<SongUrl>;
+  getSongUrl(id: string, quality?: QualityLevel, type?: SongMediaType): Promise<SongUrl>;
   getLyric(id: string): Promise<Lyric>;
 
   // ── 歌单 ──
-  getPlaylist(id: string, page: number, pageSize: number): Promise<PlaylistDetail>;
-  getPlaylistSongs(id: string, page: number, pageSize: number): Promise<Page<Song>>;
+  getPlaylist(id: string, page: number, pageSize: number, all?: boolean): Promise<PlaylistDetail>;
 
   // ── 歌手 ──
-  getArtist(id: string): Promise<ArtistDetail>;
-  getArtistSongs(id: string, page: number, pageSize: number): Promise<Page<Song>>;
+  getArtist(id: string, page?: number, pageSize?: number, all?: boolean): Promise<ArtistDetail>;
+  getArtistSongs(id: string, page?: number, pageSize?: number, all?: boolean): Promise<Page<Song>>;
   getArtistAlbums(id: string, page: number, pageSize: number): Promise<Page<Album>>;
 
   // ── 专辑 ──
-  getAlbum(id: string): Promise<AlbumDetail>;
-  getAlbumSongs(id: string): Promise<Page<Song>>;
+  getAlbum(id: string, page?: number, pageSize?: number, all?: boolean): Promise<AlbumDetail>;
+  getAlbumSongs(id: string, page?: number, pageSize?: number): Promise<Page<Song>>;
 }
 
 /** Provider 公共依赖 */

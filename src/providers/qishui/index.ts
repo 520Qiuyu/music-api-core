@@ -1,19 +1,28 @@
 import type {
   Album,
+  AlbumDetail,
   Artist,
+  ArtistDetail,
   AuthMethodDetail,
   LogoutResult,
+  Lyric,
   Page,
   Platform,
   PlatformCapabilities,
   Playlist,
+  PlaylistDetail,
   QrcodePollResult,
   QrcodeSession,
+  QualityLevel,
   SearchRequest,
   Session,
   Song,
+  SongDetail,
+  SongMediaType,
+  SongUrl,
   UserProfile,
 } from '../../types/index.js';
+import { QISHUI_QUALITY_LEVELS } from '../../types/index.js';
 import { ErrorCodes, MusicApiError } from '../../errors/index.js';
 import { BaseProvider } from '../base-provider.js';
 import type { ProviderDeps } from '../base.js';
@@ -44,8 +53,7 @@ function normalizeBusinessError(error: unknown, action: string): MusicApiError {
 
 /**
  * 汽水音乐 Provider。
- * 已实现：二维码登录、Cookie 注入、会话校验与四类型搜索。
- * TODO: 歌曲 / 歌单 / 歌手 / 专辑等其余业务接口按统一契约逐步接入。
+ * 已实现：登录与登出、四类型搜索、歌曲详情/音质/链接/歌词、歌单、歌手与专辑。
  */
 export class QishuiProvider extends BaseProvider {
   readonly name = 'qishui';
@@ -75,7 +83,7 @@ export class QishuiProvider extends BaseProvider {
       versionName,
       versionCode,
       timeout,
-      cookieProvider: () => this.login.exportSession()?.cookie,
+      cookieProvider: () => this.login.getCookie(),
     });
   }
 
@@ -95,7 +103,7 @@ export class QishuiProvider extends BaseProvider {
         album: true,
         qualities: true,
       },
-      qualityLevels: ['low', 'standard', 'high', 'lossless'],
+      qualityLevels: [...QISHUI_QUALITY_LEVELS],
       authMethods: this.authMethods(),
     };
   }
@@ -169,5 +177,45 @@ export class QishuiProvider extends BaseProvider {
 
   override async searchAlbums(req: SearchRequest): Promise<Page<Album>> {
     return this.runBusiness('搜索专辑', () => this.business.search({ ...req, type: 'album' }) as Promise<Page<Album>>);
+  }
+
+  override async getPlaylist(id: string, page: number, pageSize: number, all = true): Promise<PlaylistDetail> {
+    return this.runBusiness('获取歌单详情', () => this.business.getPlaylist(id, page, pageSize, all));
+  }
+
+  override async getSong(id: string, type: SongMediaType = 'song'): Promise<SongDetail> {
+    return this.runBusiness('获取歌曲详情', () => this.business.getSong(id, type));
+  }
+
+  override async getSongQualities(id: string): Promise<QualityLevel[]> {
+    return this.runBusiness('获取歌曲音质', () => this.business.getSongQualities(id));
+  }
+
+  override async getSongUrl(id: string, quality?: QualityLevel, type: SongMediaType = 'song'): Promise<SongUrl> {
+    return this.runBusiness('获取歌曲链接', () => this.business.getSongUrl(id, quality, type));
+  }
+
+  override async getLyric(id: string): Promise<Lyric> {
+    return this.runBusiness('获取歌词', () => this.business.getLyric(id));
+  }
+
+  override async getArtist(id: string, page = 1, pageSize = 50, all = true): Promise<ArtistDetail> {
+    return this.runBusiness('获取歌手详情', () => this.business.getArtist(id, page, pageSize, all));
+  }
+
+  override async getArtistSongs(id: string, page = 1, pageSize = 50, all = true): Promise<Page<Song>> {
+    return this.runBusiness('获取歌手歌曲', () => this.business.getArtistSongs(id, page, pageSize, all));
+  }
+
+  override async getArtistAlbums(id: string, page: number, pageSize: number): Promise<Page<Album>> {
+    return this.runBusiness('获取歌手专辑', () => this.business.getArtistAlbums(id, page, pageSize));
+  }
+
+  override async getAlbum(id: string, page = 1, pageSize = 50, all = true): Promise<AlbumDetail> {
+    return this.runBusiness('获取专辑详情', () => this.business.getAlbum(id, page, pageSize, all));
+  }
+
+  override async getAlbumSongs(id: string, page = 1, pageSize = 50): Promise<Page<Song>> {
+    return this.runBusiness('获取专辑歌曲', () => this.business.getAlbumSongs(id, page, pageSize));
   }
 }

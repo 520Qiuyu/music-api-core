@@ -20,6 +20,7 @@ import type {
   Session,
   Song,
   SongDetail,
+  SongMediaType,
   SongUrl,
   UserProfile,
 } from '../types/index.js';
@@ -92,13 +93,13 @@ export abstract class BaseProvider implements IProvider {
   }
 
   // ── 歌曲 ──
-  async getSong(_id: string): Promise<SongDetail> {
+  async getSong(_id: string, _type?: SongMediaType): Promise<SongDetail> {
     throw notImplemented(`${this.name}.getSong`);
   }
   async getSongQualities(_id: string): Promise<QualityLevel[]> {
     throw notImplemented(`${this.name}.getSongQualities`);
   }
-  async getSongUrl(_id: string, _quality: QualityLevel): Promise<SongUrl> {
+  async getSongUrl(_id: string, _quality?: QualityLevel, _type?: SongMediaType): Promise<SongUrl> {
     throw notImplemented(`${this.name}.getSongUrl`);
   }
   async getLyric(_id: string): Promise<Lyric> {
@@ -106,18 +107,15 @@ export abstract class BaseProvider implements IProvider {
   }
 
   // ── 歌单 ──
-  async getPlaylist(_id: string, _page: number, _pageSize: number): Promise<PlaylistDetail> {
+  async getPlaylist(_id: string, _page: number, _pageSize: number, _all?: boolean): Promise<PlaylistDetail> {
     throw notImplemented(`${this.name}.getPlaylist`);
-  }
-  async getPlaylistSongs(_id: string, _page: number, _pageSize: number): Promise<Page<Song>> {
-    throw notImplemented(`${this.name}.getPlaylistSongs`);
   }
 
   // ── 歌手 ──
-  async getArtist(_id: string): Promise<ArtistDetail> {
+  async getArtist(_id: string, _page?: number, _pageSize?: number, _all?: boolean): Promise<ArtistDetail> {
     throw notImplemented(`${this.name}.getArtist`);
   }
-  async getArtistSongs(_id: string, _page: number, _pageSize: number): Promise<Page<Song>> {
+  async getArtistSongs(_id: string, _page?: number, _pageSize?: number, _all?: boolean): Promise<Page<Song>> {
     throw notImplemented(`${this.name}.getArtistSongs`);
   }
   async getArtistAlbums(_id: string, _page: number, _pageSize: number): Promise<Page<Album>> {
@@ -125,10 +123,10 @@ export abstract class BaseProvider implements IProvider {
   }
 
   // ── 专辑 ──
-  async getAlbum(_id: string): Promise<AlbumDetail> {
+  async getAlbum(_id: string, _page?: number, _pageSize?: number, _all?: boolean): Promise<AlbumDetail> {
     throw notImplemented(`${this.name}.getAlbum`);
   }
-  async getAlbumSongs(_id: string): Promise<Page<Song>> {
+  async getAlbumSongs(_id: string, _page?: number, _pageSize?: number): Promise<Page<Song>> {
     throw notImplemented(`${this.name}.getAlbumSongs`);
   }
 

@@ -60,10 +60,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 /** 展开 ~ 并解析为绝对路径；省略 SESSION_FILE 时写入用户目录。 */
 function resolveStoreFile(raw?: string): string {
   const value = raw?.trim();
-  if (!value) return path.join(homedir(), '.music-api-core', 'session.json');
+  if (!value) return path.join(homedir(), 'data', 'session.json');
   if (value === '~') return homedir();
   if (value.startsWith('~/') || value.startsWith('~\\')) return path.resolve(homedir(), value.slice(2));
-  return path.resolve(value);
+  return path.resolve(process.cwd(), value);
 }
 
 /** 归一化路由前缀：确保以 / 开头、无结尾 /（根路径 '/' 除外） */

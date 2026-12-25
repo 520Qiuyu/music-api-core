@@ -1,4 +1,4 @@
-import type { Page, QualityLevel } from './common.js';
+import type { Page } from './common.js';
 import type { Song } from './song.js';
 
 /** 歌单基础信息 */
@@ -13,8 +13,15 @@ export interface Playlist {
   creator?: {
     id: string;
     name: string;
+    avatarUrl?: string;
   };
   description?: string;
+  /** 收藏数 */
+  collectCount?: number;
+  /** 分享数 */
+  shareCount?: number;
+  /** 评论数 */
+  commentCount?: number;
   source: string;
   raw?: unknown;
 }

@@ -21,6 +21,7 @@ import type {
   SearchRequest,
   Song,
   SongDetail,
+  SongMediaType,
   SongUrl,
 } from './types/index.js';
 import { createServices, type CreateServicesOptions } from './services/index.js';
@@ -57,24 +58,27 @@ export interface MusicClient {
   searchAlbums(req: SearchRequest): Promise<Page<Album>>;
 
   // 歌曲
-  getSong(id: string): Promise<SongDetail>;
-  getSongQuality(id: string): Promise<QualityLevel[]>;
-  getSongUrl(id: string, quality?: QualityLevel): Promise<SongUrl>;
-  getSongUrls(ids: string[], quality?: QualityLevel): Promise<SongUrl[]>;
-  getLyric(id: string): Promise<Lyric>;
+  getSong(id: string, platform?: Platform, type?: SongMediaType): Promise<SongDetail>;
+  getSongQuality(id: string, platform?: Platform): Promise<QualityLevel[]>;
+  getSongUrl(id: string, quality?: QualityLevel, platform?: Platform, type?: SongMediaType): Promise<SongUrl>;
+  getSongUrls(ids: string[], quality?: QualityLevel, platform?: Platform, type?: SongMediaType): Promise<SongUrl[]>;
+  getLyric(id: string, platform?: Platform): Promise<Lyric>;
 
   // 歌单
-  getPlaylist(id: string, page?: number, pageSize?: number): Promise<PlaylistDetail>;
-  getPlaylistSongs(id: string, page?: number, pageSize?: number): Promise<Page<Song>>;
+  /** all 默认 true 获取完整歌曲列表；传 false 时按 page/pageSize 分页 */
+  getPlaylist(id: string, page?: number, pageSize?: number, platform?: Platform, all?: boolean): Promise<PlaylistDetail>;
 
   // 歌手
-  getArtist(id: string): Promise<ArtistDetail>;
-  getArtistSongs(id: string, page?: number, pageSize?: number): Promise<Page<Song>>;
-  getArtistAlbums(id: string, page?: number, pageSize?: number): Promise<Page<Album>>;
+  /** all 默认 true 加载全部歌曲；all=false 时按 page/pageSize 只加载一页 */
+  getArtist(id: string, platform?: Platform, all?: boolean, page?: number, pageSize?: number): Promise<ArtistDetail>;
+  /** all 默认 true 返回全部歌曲；all=false 时按 page/pageSize 只返回一页 */
+  getArtistSongs(id: string, page?: number, pageSize?: number, platform?: Platform, all?: boolean): Promise<Page<Song>>;
+  getArtistAlbums(id: string, page?: number, pageSize?: number, platform?: Platform): Promise<Page<Album>>;
 
   // 专辑
-  getAlbum(id: string): Promise<AlbumDetail>;
-  getAlbumSongs(id: string, page?: number, pageSize?: number): Promise<Page<Song>>;
+  /** all 默认 true 返回全部歌曲；all=false 时按 page/pageSize 只返回一页 */
+  getAlbum(id: string, platform?: Platform, all?: boolean, page?: number, pageSize?: number): Promise<AlbumDetail>;
+  getAlbumSongs(id: string, page?: number, pageSize?: number, platform?: Platform): Promise<Page<Song>>;
 }
 
 /** 创建 SDK 客户端 */
@@ -101,23 +105,22 @@ export function createMusicClient(options: CreateServicesOptions = {}): MusicCli
     searchAlbums: (req) => services.search.search({ ...req, type: 'album' }) as Promise<Page<Album>>,
 
     // 歌曲
-    getSong: (id) => services.song.getSong(id),
-    getSongQuality: (id) => services.song.getSongQualities(id),
-    getSongUrl: (id, quality) => services.song.getSongUrl(id, quality),
-    getSongUrls: (ids, quality) => services.song.getSongUrls(ids, quality),
-    getLyric: (id) => services.song.getLyric(id),
+    getSong: (id, platform, type) => services.song.getSong(id, platform, type),
+    getSongQuality: (id, platform) => services.song.getSongQualities(id, platform),
+    getSongUrl: (id, quality, platform, type) => services.song.getSongUrl(id, quality, platform, type),
+    getSongUrls: (ids, quality, platform, type) => services.song.getSongUrls(ids, quality, platform, type),
+    getLyric: (id, platform) => services.song.getLyric(id, platform),
 
     // 歌单
-    getPlaylist: (id, page, pageSize) => services.playlist.getPlaylist(id, page, pageSize),
-    getPlaylistSongs: (id, page, pageSize) => services.playlist.getPlaylistSongs(id, page, pageSize),
+    getPlaylist: (id, page, pageSize, platform, all) => services.playlist.getPlaylist(id, page, pageSize, platform, all),
 
     // 歌手
-    getArtist: (id) => services.artist.getArtist(id),
-    getArtistSongs: (id, page, pageSize) => services.artist.getArtistSongs(id, page, pageSize),
-    getArtistAlbums: (id, page, pageSize) => services.artist.getArtistAlbums(id, page, pageSize),
+    getArtist: (id, platform, all, page, pageSize) => services.artist.getArtist(id, platform, all, page, pageSize),
+    getArtistSongs: (id, page, pageSize, platform, all) => services.artist.getArtistSongs(id, page, pageSize, platform, all),
+    getArtistAlbums: (id, page, pageSize, platform) => services.artist.getArtistAlbums(id, page, pageSize, platform),
 
     // 专辑
-    getAlbum: (id) => services.album.getAlbum(id),
-    getAlbumSongs: (id, page, pageSize) => services.album.getAlbumSongs(id, page, pageSize),
+    getAlbum: (id, platform, all, page, pageSize) => services.album.getAlbum(id, platform, all, page, pageSize),
+    getAlbumSongs: (id, page, pageSize, platform) => services.album.getAlbumSongs(id, page, pageSize, platform),
   };
 }

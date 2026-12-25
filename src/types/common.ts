@@ -11,15 +11,29 @@ export interface Page<T> {
   searchId?: string;
 }
 
-/** 音质等级（由低到高） */
-export type QualityLevel =
-  | 'low'
-  | 'standard'
-  | 'high'
-  | 'lossless'
-  | 'hires'
-  | 'dolby'
-  | 'master';
+/** 通用项目音质等级 */
+export const COMMON_QUALITY_LEVELS = [
+  'low', 'standard', 'high', 'lossless', 'hires', 'dolby', 'master',
+] as const;
+
+/** 汽水音乐上游原始音质标识，保持原样，不做跨平台映射 */
+export const QISHUI_QUALITY_LEVELS = [
+  'medium', 'higher', 'highest', 'lossless', 'hi_res', 'spatial',
+] as const;
+
+/** 汽水视频流原始清晰度标识（video_v2） */
+export const QISHUI_VIDEO_QUALITY_LEVELS = [
+  'normal', 'lower', 'lowest', 'adapt_lower', 'adapt', 'adapt_lowest', 'ultra',
+] as const;
+
+/** 所有支持的音质等级（通用等级 + 汽水原始等级） */
+export const QUALITY_LEVELS = [
+  ...COMMON_QUALITY_LEVELS,
+  ...QISHUI_QUALITY_LEVELS,
+  ...QISHUI_VIDEO_QUALITY_LEVELS,
+] as const;
+
+export type QualityLevel = typeof QUALITY_LEVELS[number];
 
 /** 音频格式 */
 export type AudioFormat = 'mp3' | 'flac' | 'm4a' | 'ogg';

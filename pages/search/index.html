@@ -143,5 +143,87 @@
     <div class="footer-links"><a href="../home.html">文档首页</a><a href="../docs/">接口文档</a><a href="./index.html">搜索示例</a><a href="../login.html">登录中心</a></div>
     <p class="footer-note">Node.js · Koa2 · qishui-sign</p>
   </footer>
+
+  <dialog class="playlist-dialog" id="playlist-dialog" aria-labelledby="playlist-dialog-title">
+    <div class="playlist-dialog-shell">
+      <header class="playlist-dialog-bar">
+        <div><span class="dialog-mark">PLAYLIST DETAIL</span><span class="dialog-source"><i></i> 汽水音乐</span></div>
+        <form class="playlist-id-form" id="playlist-id-form">
+          <label for="playlist-id-input">歌单 ID</label>
+          <input id="playlist-id-input" name="playlist-id" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="40" placeholder="输入汽水歌单 ID" aria-label="汽水歌单 ID">
+          <button id="playlist-id-submit" type="submit">加载</button>
+        </form>
+        <button class="dialog-close" id="playlist-dialog-close" type="button" aria-label="关闭歌单详情">×</button>
+      </header>
+      <div class="playlist-dialog-scroll">
+        <div class="playlist-dialog-loading" id="playlist-dialog-loading">
+          <span class="dialog-spinner" aria-hidden="true"></span>
+          <p>正在加载歌单详情与完整歌曲列表…</p>
+        </div>
+        <div class="playlist-dialog-error" id="playlist-dialog-error" role="alert" hidden>
+          <span class="error-icon" aria-hidden="true">!</span>
+          <div><strong>歌单详情暂时没有加载成功</strong><p id="playlist-dialog-error-message"></p></div>
+          <button class="button button-secondary" id="playlist-dialog-retry" type="button">重新加载</button>
+        </div>
+        <div class="playlist-dialog-content" id="playlist-dialog-content" hidden>
+          <section class="playlist-detail-hero">
+            <div class="playlist-detail-cover" id="playlist-detail-cover"></div>
+            <div class="playlist-detail-info">
+              <p class="dialog-kicker">QISHUI PLAYLIST</p>
+              <h2 id="playlist-dialog-title">歌单详情</h2>
+              <div class="playlist-detail-creator">
+                <span class="playlist-creator-avatar" id="playlist-creator-avatar" aria-hidden="true"></span>
+                <span><small>创建者</small><strong id="playlist-detail-creator">汽水音乐</strong></span>
+              </div>
+              <p class="playlist-detail-desc" id="playlist-detail-desc"></p>
+              <dl class="playlist-detail-stats">
+                <div><dt>歌曲</dt><dd id="playlist-stat-tracks">—</dd></div>
+                <div><dt>收藏</dt><dd id="playlist-stat-collect">—</dd></div>
+                <div><dt>分享</dt><dd id="playlist-stat-share">—</dd></div>
+                <div><dt>评论</dt><dd id="playlist-stat-comment">—</dd></div>
+              </dl>
+              <p class="playlist-detail-times" id="playlist-detail-times"></p>
+            </div>
+          </section>
+          <section class="playlist-songs-section" aria-labelledby="playlist-songs-title">
+            <header class="playlist-songs-head">
+              <div>
+                <p class="results-kicker">TRACK LIST</p>
+                <h3 id="playlist-songs-title">歌曲列表 <small id="playlist-loaded-count"></small></h3>
+              </div>
+              <p id="playlist-song-summary">正在整理歌曲…</p>
+            </header>
+            <div class="playlist-song-list" id="playlist-song-list"></div>
+            <div class="playlist-song-empty" id="playlist-song-empty" hidden>这个歌单当前页没有歌曲。</div>
+            <div class="playlist-song-more" id="playlist-song-more" hidden>
+              <button class="button button-secondary" id="load-more-playlist-songs" type="button"><span>加载更多歌曲</span><i aria-hidden="true">↓</i></button>
+              <p id="playlist-song-end"></p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="playlist-dialog entity-dialog" id="entity-dialog" aria-labelledby="entity-dialog-title">
+    <div class="playlist-dialog-shell">
+      <header class="playlist-dialog-bar">
+        <div><span class="dialog-mark" id="entity-dialog-mark">DETAIL</span><span class="dialog-source"><i></i><span id="entity-dialog-kind">汽水音乐</span></span></div>
+        <button class="dialog-close" id="entity-dialog-close" type="button" aria-label="关闭详情">×</button>
+      </header>
+      <div class="playlist-dialog-scroll">
+        <div class="playlist-dialog-loading" id="entity-dialog-loading">
+          <span class="dialog-spinner" aria-hidden="true"></span>
+          <p id="entity-dialog-loading-text">正在加载详情…</p>
+        </div>
+        <div class="playlist-dialog-error" id="entity-dialog-error" role="alert" hidden>
+          <span class="error-icon" aria-hidden="true">!</span>
+          <div><strong>详情暂时没有加载成功</strong><p id="entity-dialog-error-message"></p></div>
+          <button class="button button-secondary" id="entity-dialog-retry" type="button">重新加载</button>
+        </div>
+        <div class="entity-dialog-content" id="entity-dialog-content" hidden></div>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

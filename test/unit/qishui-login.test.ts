@@ -3,7 +3,9 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { QishuiRequestArgs } from 'qishui-sign/request';
 import { GlobalStore } from '../../src/infra/store.js';
 import {
+  QISHUI_ACTIVE_KEY,
   QISHUI_SESSION_KEY,
+  QISHUI_SESSIONS_KEY,
   QishuiLoginClient,
   QishuiLoginError,
   type NativeQishuiRequester,
@@ -132,6 +134,8 @@ describe('QishuiLoginClient', () => {
     });
     expect(confirmed.session?.cookie).toContain('sessionid=session-secret');
     expect(confirmed.session?.cookie).toContain('passport_csrf_token=csrf-1');
+    expect(confirmed.cookie).toBe(confirmed.session?.cookie);
+    expect(confirmed.cookie).toContain('sessionid=session-secret');
 
     expect(nativeCalls).toHaveLength(1);
     expect(nativeCalls[0]).toMatchObject({
@@ -335,7 +339,7 @@ describe('QishuiLoginClient', () => {
     expect(passportCalls).toBe(0);
   });
 
-  it('登录成功后写入全局 Store，新 Client 可从 Store 恢复并在登出时删除', async () => {
+  it('登录成功后写入全局 Store 的多会话集合，新 Client 可恢复并在登出时移除当前账号', async () => {
     let now = 1_800_000_000_000;
     const store = new GlobalStore();
     const profile = { user_id: '42', nickname: '持久化账号' };
@@ -356,14 +360,16 @@ describe('QishuiLoginClient', () => {
     });
 
     await first.loginByCookie('sessionid=persisted-session; uid=42');
-    const saved = store.get<{ cookie: string; expiresAt: number; profile: { nickname: string } }>(QISHUI_SESSION_KEY);
+    const saved = store.getList<{ accountId: string; cookie: string; expiresAt: number; profile: { nickname: string } }>(QISHUI_SESSIONS_KEY)[0];
+    expect(saved?.accountId).toBe('42');
     expect(saved?.cookie).toContain('sessionid=persisted-session');
     expect(saved?.expiresAt).toBe(now + 24 * 60 * 60 * 1000);
     expect(saved?.profile.nickname).toBe('持久化账号');
+    expect(store.get(QISHUI_ACTIVE_KEY)).toBe('42');
 
     // close 只释放内存资源，不删除已保存的会话
     await first.close();
-    expect(store.has(QISHUI_SESSION_KEY)).toBe(true);
+    expect(store.getList(QISHUI_SESSIONS_KEY)).toHaveLength(1);
 
     let logoutCalls = 0;
     const second = new QishuiLoginClient({
@@ -383,10 +389,11 @@ describe('QishuiLoginClient', () => {
 
     expect(await second.logout()).toEqual({ attempted: true, succeeded: true });
     expect(logoutCalls).toBe(1);
-    expect(store.get(QISHUI_SESSION_KEY)).toBeUndefined();
+    expect(store.getList(QISHUI_SESSIONS_KEY)).toEqual([]);
+    expect(store.get(QISHUI_ACTIVE_KEY)).toBeNull();
   });
 
-  it('启动时发现已过期的 Store 会话会丢弃并删除', () => {
+  it('启动时发现旧版单会话键已过期会丢弃并完成迁移清理', () => {
     const now = 1_800_000_000_000;
     const store = new GlobalStore();
     store.set(QISHUI_SESSION_KEY, {
@@ -402,9 +409,10 @@ describe('QishuiLoginClient', () => {
     });
     expect(client.profile()).toBeNull();
     expect(store.get(QISHUI_SESSION_KEY)).toBeUndefined();
+    expect(store.getList(QISHUI_SESSIONS_KEY)).toEqual([]);
   });
 
-  it('运行中会话到期后 profile 会清掉 Store 里的登录态', () => {
+  it('运行中会话到期后 profile 会清掉 Store 集合里的当前登录态', () => {
     let now = 1_800_000_000_000;
     const store = new GlobalStore();
     const client = new QishuiLoginClient({
@@ -418,10 +426,71 @@ describe('QishuiLoginClient', () => {
       expiresAt: now + 1000,
       profile: { id: '42', nickname: '短期账号', platform: 'qishui' },
     });
-    expect(store.has(QISHUI_SESSION_KEY)).toBe(true);
+    expect(store.getList(QISHUI_SESSIONS_KEY)).toHaveLength(1);
     now += 1001;
     expect(client.profile()).toBeNull();
-    expect(store.has(QISHUI_SESSION_KEY)).toBe(false);
+    expect(store.getList(QISHUI_SESSIONS_KEY)).toEqual([]);
+    expect(store.get(QISHUI_ACTIVE_KEY)).toBeNull();
+  });
+
+  it('同一平台保存多个账号 Cookie，登出只移除当前账号，并支持切换其它已保存账号', async () => {
+    let now = 1_800_000_000_000;
+    const store = new GlobalStore();
+    let logoutAccountCookie = '';
+    const passport = {
+      async passportCall(endpoint: string, options: { cookie?: string } = {}) {
+        expect(endpoint).toBe('/passport/web/logout/');
+        logoutAccountCookie = options.cookie || '';
+        return okResponse({ message: 'success', data: {} }, 'https://api.qishui.com/passport/web/logout/');
+      },
+    };
+    const nativeRequest: NativeQishuiRequester = async (args) => {
+      const cookie = args.cookie || '';
+      const isFirst = cookie.includes('sessionid=account-a');
+      return {
+        status: 200,
+        headers: {},
+        json: {
+          status_code: 0,
+          my_info: isFirst
+            ? { uid: 'account-a', nickname: '账号甲' }
+            : { uid: 'account-b', nickname: '账号乙' },
+        },
+        url: 'https://api.qishui.com/luna/pc/me',
+      };
+    };
+    const client = new QishuiLoginClient({ store, now: () => now, passport, nativeRequest });
+
+    await client.loginByCookie('sessionid=account-a; uid=1001');
+    now += 1000;
+    await client.loginByCookie('sessionid=account-b; uid=1002');
+    const sessions = store.getList<{ accountId: string; cookie: string }>(QISHUI_SESSIONS_KEY);
+    expect(sessions.map((session) => session.accountId)).toEqual(['account-b', 'account-a']);
+    expect(sessions[0]?.cookie).toContain('sessionid=account-b');
+    expect(sessions[1]?.cookie).toContain('sessionid=account-a');
+    expect(store.get(QISHUI_ACTIVE_KEY)).toBe('account-b');
+    expect(client.getCookie()).toBe(sessions[0]?.cookie);
+
+    expect(await client.logout()).toEqual({ attempted: true, succeeded: true });
+    expect(logoutAccountCookie).toContain('sessionid=account-b');
+    expect(client.profile()).toBeNull();
+    expect(store.getList<{ accountId: string }>(QISHUI_SESSIONS_KEY).map((session) => session.accountId)).toEqual(['account-a']);
+    expect(store.get(QISHUI_ACTIVE_KEY)).toBeNull();
+    // 即使当前没有激活账号，业务请求仍默认取 Store 会话集合中的第一个 Cookie
+    expect(client.getCookie()).toContain('sessionid=account-a');
+
+    // 显式登出后重启不会自动激活其它账号，但其它账号 Cookie 仍保留在 Store
+    const afterLogoutRestart = new QishuiLoginClient({ store, now: () => now, passport, nativeRequest });
+    expect(afterLogoutRestart.profile()).toBeNull();
+    expect(afterLogoutRestart.listStoredSessions().map((session) => session.accountId)).toEqual(['account-a']);
+    const switched = afterLogoutRestart.switchSession('account-a');
+    expect(switched?.cookie).toContain('sessionid=account-a');
+    expect(afterLogoutRestart.profile()).toMatchObject({ id: 'account-a', nickname: '账号甲' });
+    expect(store.get(QISHUI_ACTIVE_KEY)).toBe('account-a');
+
+    const restarted = new QishuiLoginClient({ store, now: () => now, passport, nativeRequest });
+    expect(restarted.profile()).toMatchObject({ id: 'account-a', nickname: '账号甲' });
+    expect(restarted.exportSession()?.cookie).toContain('sessionid=account-a');
   });
 
   it('缺少 sessionid 的 Cookie 登录直接报错', async () => {

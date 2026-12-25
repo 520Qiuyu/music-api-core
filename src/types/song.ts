@@ -11,18 +11,25 @@ export interface AlbumBrief {
   coverUrl?: string;
 }
 
+/** 媒体类型；仅汽水音乐歌单会混排 MV / 视频 */
+export type SongMediaType = 'song' | 'mv' | 'video';
+
 /** 歌曲基础信息 */
 export interface Song {
   id: string;
   name: string;
-  artists: ArtistBrief[];
-  album: AlbumBrief;
+  /** 汽水音乐歌单可能混有 MV / 视频，缺少歌手时返回 null */
+  artists: ArtistBrief[] | null;
+  /** MV / 视频不属于专辑，缺少专辑时返回 null */
+  album: AlbumBrief | null;
   /** 时长（毫秒） */
   duration: number;
   coverUrl?: string;
   mvId?: string;
   /** 音源标识：netease | qq | kugou | mock */
   source: string;
+  /** 媒体类型；仅汽水音乐设置：song=普通歌曲，mv=MV，video=短视频 */
+  type?: SongMediaType;
   /** 原始信息（上游返回透传，可选携带） */
   raw?: unknown;
 }
@@ -57,16 +64,8 @@ export interface QualityLevelExt {
 
 /** 播放链接 */
 export interface SongUrl {
-  songId: string;
   url: string;
   quality: QualityLevel;
-  /** 文件大小（字节） */
-  size: number;
-  format: 'mp3' | 'flac' | 'm4a' | 'ogg';
-  /** 链接过期时间（unix 毫秒） */
-  expiresAt: number;
-  /** 码率（bps） */
-  br: number;
 }
 
 /** 搜索类型 */

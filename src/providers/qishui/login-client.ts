@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { imageSync } from 'qr-image';
 import { qishuiRequest, type QishuiFullResponse, type QishuiRequestArgs } from 'qishui-sign/request';
 import type {
@@ -21,7 +21,20 @@ import {
 const ORIGIN = 'https://api.qishui.com/';
 const QR_LIFETIME_MS = 5 * 60 * 1000;
 const SESSION_LIFETIME_MS = 24 * 60 * 60 * 1000;
+/** 旧版单会话键：启动时自动迁移到多会话集合 */
 export const QISHUI_SESSION_KEY = 'auth.qishui.session';
+/** 同平台多账号会话集合 */
+export const QISHUI_SESSIONS_KEY = 'auth.qishui.sessions';
+/** 当前激活账号 ID；显式 null 表示已登出且不自动激活其它账号 */
+export const QISHUI_ACTIVE_KEY = 'auth.qishui.active';
+
+export interface StoredQishuiSession extends Session {
+  accountId: string;
+  cookie: string;
+  expiresAt: number;
+  profile: UserProfile;
+  updatedAt: number;
+}
 
 export interface NativeQishuiResponse {
   status: number;
@@ -120,7 +133,7 @@ function toProfile(raw: Record<string, unknown>): UserProfile {
   return profile;
 }
 
-function isStoredSession(value: unknown): value is Session {
+function isSessionShape(value: unknown): value is Session {
   return isRecord(value)
     && typeof value.cookie === 'string'
     && (value.expiresAt === undefined || typeof value.expiresAt === 'number')
@@ -129,6 +142,18 @@ function isStoredSession(value: unknown): value is Session {
         && typeof value.profile.id === 'string'
         && typeof value.profile.nickname === 'string'
         && value.profile.platform === 'qishui'));
+}
+
+function isStoredSession(value: unknown): value is StoredQishuiSession {
+  return isSessionShape(value)
+    && isRecord(value)
+    && typeof value.accountId === 'string'
+    && value.accountId.length > 0
+    && typeof value.updatedAt === 'number'
+    && Number.isFinite(value.updatedAt)
+    && typeof value.cookie === 'string'
+    && typeof value.expiresAt === 'number'
+    && isRecord(value.profile);
 }
 
 function parseExpiry(value: unknown, now: number): number {
@@ -174,6 +199,8 @@ export class QishuiLoginClient {
   private jar: CookieJar;
   private user: UserProfile | null = null;
   private sessionExpiresAt = 0;
+  private storedSessions: StoredQishuiSession[] = [];
+  private activeAccountId: string | null = null;
   private current: QrAttempt | null = null;
   private generation = 0;
 
@@ -198,16 +225,130 @@ export class QishuiLoginClient {
         timeout: Math.max(this.timeout, 20000),
       });
     this.nativeRequest = options.nativeRequest ?? defaultNativeRequester;
+    this.loadStoredSessions();
+  }
 
-    const saved = this.store?.get<unknown>(QISHUI_SESSION_KEY);
-    if (saved !== undefined) {
-      if (isStoredSession(saved)) {
-        this.restoreSession(saved, false);
-        if (!this.user) this.store?.delete(QISHUI_SESSION_KEY);
-      } else {
-        this.store?.delete(QISHUI_SESSION_KEY);
+  private sessionJar(cookie: string): CookieJar | null {
+    if (!cookie.trim()) return null;
+    const jar = new CookieJar(ORIGIN, this.now);
+    jar.loadHeader(cookie);
+    return jar.has('sessionid') ? jar : null;
+  }
+
+  private accountIdFor(profile: UserProfile, cookie: string): string {
+    if (profile.id && profile.id !== 'qishui-user') return profile.id;
+    return 'cookie-' + createHash('sha256').update(cookie).digest('hex').slice(0, 16);
+  }
+
+  private toStoredSession(session: Session, updatedAt = this.now()): StoredQishuiSession | null {
+    if (!isSessionShape(session) || typeof session.cookie !== 'string') return null;
+    if (session.expiresAt !== undefined && session.expiresAt <= this.now()) return null;
+    if (!this.sessionJar(session.cookie)) return null;
+    const profile: UserProfile = session.profile && session.profile.platform === 'qishui'
+      ? { ...session.profile }
+      : { id: 'qishui-user', nickname: '汽水音乐用户', platform: 'qishui' };
+    return {
+      accountId: this.accountIdFor(profile, session.cookie),
+      cookie: session.cookie,
+      expiresAt: session.expiresAt ?? this.now() + SESSION_LIFETIME_MS,
+      profile,
+      updatedAt,
+    };
+  }
+
+  private activateStoredSession(stored: StoredQishuiSession): void {
+    const jar = this.sessionJar(stored.cookie);
+    if (!jar) return;
+    this.jar = jar;
+    this.user = { ...stored.profile };
+    this.sessionExpiresAt = stored.expiresAt;
+    this.activeAccountId = stored.accountId;
+    this.current = null;
+    this.generation++;
+  }
+
+  private persistStoredSessions(): void {
+    if (!this.store) return;
+    this.store.setList<StoredQishuiSession>(
+      QISHUI_SESSIONS_KEY,
+      this.storedSessions.map((session) => ({ ...session, profile: { ...session.profile } })),
+    );
+    this.store.set(QISHUI_ACTIVE_KEY, this.activeAccountId);
+  }
+
+  private loadStoredSessions(): void {
+    const store = this.store;
+    if (!store) return;
+    let dirty = false;
+    const seen = new Set<string>();
+    for (const raw of store.getList<unknown>(QISHUI_SESSIONS_KEY)) {
+      if (!isStoredSession(raw) || raw.expiresAt <= this.now() || !this.sessionJar(raw.cookie) || seen.has(raw.accountId)) {
+        dirty = true;
+        continue;
       }
+      seen.add(raw.accountId);
+      this.storedSessions.push({ ...raw, profile: { ...raw.profile } });
     }
+
+    const legacy = store.get<unknown>(QISHUI_SESSION_KEY);
+    if (legacy !== undefined) {
+      const migrated = isSessionShape(legacy) ? this.toStoredSession(legacy) : null;
+      if (migrated && !seen.has(migrated.accountId)) {
+        seen.add(migrated.accountId);
+        this.storedSessions.push(migrated);
+      }
+      store.delete(QISHUI_SESSION_KEY);
+      dirty = true;
+    }
+    this.storedSessions.sort((a, b) => b.updatedAt - a.updatedAt);
+
+    const hasActiveKey = store.has(QISHUI_ACTIVE_KEY);
+    const savedActive = hasActiveKey ? store.get<unknown>(QISHUI_ACTIVE_KEY) : undefined;
+    let targetId: string | null = null;
+    if (hasActiveKey) {
+      if (typeof savedActive === 'string') targetId = savedActive;
+      else if (savedActive !== null && savedActive !== undefined) dirty = true;
+    } else if (this.storedSessions.length > 0) {
+      targetId = this.storedSessions[0]!.accountId;
+    }
+
+    const active = targetId ? this.storedSessions.find((session) => session.accountId === targetId) : undefined;
+    if (active) this.activateStoredSession(active);
+    else if (hasActiveKey && savedActive !== null && savedActive !== undefined) dirty = true;
+    if (dirty || (!hasActiveKey && this.storedSessions.length > 0)) this.persistStoredSessions();
+  }
+
+  /** 列出持久化的同平台账号会话副本（按最近登录排序）。 */
+  listStoredSessions(): StoredQishuiSession[] {
+    return this.storedSessions
+      .filter((session) => session.expiresAt > this.now() && this.sessionJar(session.cookie))
+      .map((session) => ({ ...session, profile: { ...session.profile } }));
+  }
+
+  /**
+   * 获取业务请求使用的 Cookie。
+   * 当前默认取 Store 会话集合中排在第一位的账号；后续账号选择/轮换逻辑统一改这里。
+   */
+  getCookie(): string | undefined {
+    const stored = this.listStoredSessions()[0];
+    if (stored?.cookie) return stored.cookie;
+    return this.exportSession()?.cookie;
+  }
+
+  /** 激活已保存的另一个账号，不发起二维码或 Cookie 登录请求。 */
+  switchSession(accountId: string): Session | null {
+    const stored = this.storedSessions.find((session) => session.accountId === accountId);
+    if (!stored || stored.expiresAt <= this.now() || !this.sessionJar(stored.cookie)) {
+      this.storedSessions = this.storedSessions.filter((session) => session.accountId !== accountId);
+      if (this.activeAccountId === accountId) this.activeAccountId = null;
+      this.persistStoredSessions();
+      return null;
+    }
+    const updated: StoredQishuiSession = { ...stored, updatedAt: this.now() };
+    this.storedSessions = [updated, ...this.storedSessions.filter((session) => session.accountId !== accountId)];
+    this.activateStoredSession(updated);
+    this.persistStoredSessions();
+    return this.exportSession();
   }
 
   private unwrapPassportResponse(response: PassportCallResponse): Record<string, unknown> {
@@ -335,6 +476,7 @@ export class QishuiLoginClient {
     const result: QrcodePollResult = { status: attempt.state === 'confirmed' ? 'confirmed' : 'expired' };
     if (profile) result.profile = profile;
     if (session) result.session = session;
+    if (session?.cookie) result.cookie = session.cookie;
     return result;
   }
 
@@ -468,7 +610,19 @@ export class QishuiLoginClient {
     this.user = { ...profile };
     this.sessionExpiresAt = this.now() + SESSION_LIFETIME_MS;
     const session = this.exportSession();
-    if (session) this.store?.set(QISHUI_SESSION_KEY, session);
+    if (!session || !session.cookie || !session.expiresAt) return;
+    const accountId = this.accountIdFor(profile, session.cookie);
+    const stored: StoredQishuiSession = {
+      ...session,
+      accountId,
+      cookie: session.cookie,
+      expiresAt: session.expiresAt,
+      profile: { ...profile },
+      updatedAt: this.now(),
+    };
+    this.activeAccountId = accountId;
+    this.storedSessions = [stored, ...this.storedSessions.filter((item) => item.accountId !== accountId)];
+    this.persistStoredSessions();
   }
 
   private async flushStore(): Promise<void> {
@@ -499,9 +653,14 @@ export class QishuiLoginClient {
   profile(): UserProfile | null {
     if (!this.user) return null;
     if (this.now() >= this.sessionExpiresAt || !this.jar.has('sessionid')) {
+      const expiredAccountId = this.activeAccountId;
       this.user = null;
       this.sessionExpiresAt = 0;
-      this.store?.delete(QISHUI_SESSION_KEY);
+      this.activeAccountId = null;
+      if (expiredAccountId) {
+        this.storedSessions = this.storedSessions.filter((session) => session.accountId !== expiredAccountId);
+      }
+      this.persistStoredSessions();
       return null;
     }
     return { ...this.user };
@@ -518,23 +677,12 @@ export class QishuiLoginClient {
   }
 
   restoreSession(session: Session, persist = true): void {
-    if (typeof session.cookie !== 'string' || !session.cookie.trim()) return;
-    if (session.expiresAt !== undefined && session.expiresAt <= this.now()) return;
-    const jar = new CookieJar(ORIGIN, this.now);
-    jar.loadHeader(session.cookie);
-    if (!jar.has('sessionid')) return;
-
-    const profile = session.profile && session.profile.platform === this.platform
-      ? { ...session.profile }
-      : { id: 'qishui-user', nickname: '汽水音乐用户', platform: this.platform };
-    this.jar = jar;
-    this.user = profile;
-    this.sessionExpiresAt = session.expiresAt ?? this.now() + SESSION_LIFETIME_MS;
-    this.current = null;
-    this.generation++;
+    const stored = this.toStoredSession(session);
+    if (!stored) return;
+    this.storedSessions = [stored, ...this.storedSessions.filter((item) => item.accountId !== stored.accountId)];
+    this.activateStoredSession(stored);
     if (persist) {
-      const restored = this.exportSession();
-      if (restored) this.store?.set(QISHUI_SESSION_KEY, restored);
+      this.persistStoredSessions();
     }
   }
 
@@ -543,6 +691,7 @@ export class QishuiLoginClient {
     this.current = null;
     this.user = null;
     this.sessionExpiresAt = 0;
+    this.activeAccountId = null;
     this.jar.clear();
   }
 
@@ -552,6 +701,7 @@ export class QishuiLoginClient {
    */
   async logout(): Promise<LogoutResult> {
     const cookie = this.jar.header();
+    const accountId = this.activeAccountId;
     const result: LogoutResult = { attempted: Boolean(cookie), succeeded: false };
     if (cookie) {
       try {
@@ -563,7 +713,10 @@ export class QishuiLoginClient {
       }
     }
     this.clearLocalState();
-    this.store?.delete(QISHUI_SESSION_KEY);
+    if (accountId) {
+      this.storedSessions = this.storedSessions.filter((session) => session.accountId !== accountId);
+    }
+    this.persistStoredSessions();
     await this.flushStore();
     return result;
   }

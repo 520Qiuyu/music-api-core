@@ -43,6 +43,8 @@ export type QrcodeStatus = 'waiting' | 'scanned' | 'confirmed' | 'expired';
 /** 二维码轮询结果 */
 export interface QrcodePollResult {
   status: QrcodeStatus;
+  /** 确认登录时返回当前登录 Cookie，供前端保存一份副本 */
+  cookie?: string;
   /** 确认登录时返回用户资料 */
   profile?: UserProfile;
   /** 确认登录时返回会话 */

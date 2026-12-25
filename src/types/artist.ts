@@ -21,6 +21,11 @@ export interface ArtistDetail extends Artist {
   albumCount?: number;
   songCount?: number;
   mvCount?: number;
+  /** 详情接口返回的热门歌曲 / 专辑（可选） */
+  hotSongs?: Song[];
+  hotAlbums?: Album[];
+  /** 详情附带歌曲列表；all=true 时包含全部已获取歌曲 */
+  songs?: Page<Song>;
 }
 
 /** 歌手作品聚合 */
