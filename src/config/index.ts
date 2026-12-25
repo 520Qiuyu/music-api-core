@@ -39,6 +39,7 @@ const envSchema = z.object({
 /** 从环境变量解析配置 */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = envSchema.parse(env);
+  console.log(parsed);
   const config = {
     port: parsed.PORT,
     provider: parsed.PROVIDER,
